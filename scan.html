@@ -173,18 +173,42 @@ const pageData = n => D.pages[n - 1];
 // 素材加版本号：换了视频/图，手机不会抱着缓存里的旧版不放
 const vq = () => (D.meta && D.meta.build) ? ("?v=" + D.meta.build) : "";
 
-// 后台预取某一面的视频（只在当前这支播起来之后才发，不抢带宽）
+// 后台预取视频，存进浏览器缓存。
+// 观众举着手机瞄准画的那几秒，正好用来下视频 —— 认出画面时直接从缓存播，不再等下载。
 const warmed = new Set();
 function prefetchBg(n) {
   const total = D.pages.length;
-  if (n < 1) n = total;
-  if (n > total) n = 1;
+  if (n < 1 || n > total) return;
   const p = pageData(n);
   if (!p || p.bg.kind !== "video" || !p.bg.src) return;
   const u = p.bg.src + vq();
   if (warmed.has(u)) return;
   warmed.add(u);
   fetch(u, { cache: "force-cache" }).catch(() => {});
+}
+
+// 串行把全部视频预取完（从当前面往两边扩散），一次只发一个，不抢当前视频的带宽
+function preloadAllBg() {
+  const total = D.pages.length;
+  const start = S.page;
+  const order = [];
+  for (let d = 1; d < total; d++) {
+    const a = start + d, b = start - d;
+    if (a <= total) order.push(a);
+    if (b >= 1) order.push(b);
+  }
+  order.push(start);
+  let i = 0;
+  const next = () => {
+    if (i >= order.length) return;
+    const p = pageData(order[i++]);
+    if (!p || p.bg.kind !== "video" || !p.bg.src) { next(); return; }
+    const u = p.bg.src + vq();
+    if (warmed.has(u)) { next(); return; }
+    warmed.add(u);
+    fetch(u, { cache: "force-cache" }).then(next).catch(() => setTimeout(next, 800));
+  };
+  setTimeout(next, 500);
 }
 
 function setPage(n, animate) {
@@ -534,6 +558,7 @@ async function main() {
   setPage(S.page);
   layoutCard();
   $("#boot").classList.add("off");
+  preloadAllBg();                    // 识别库就绪，趁观众瞄准的几秒开始后台下视频
   window.__scan.targets = tracker.tg.length;
   window.__scan.initMs = tracker.initMs;
   window.__tracker = tracker;        // 调试/自检用：可喂 canvas 测识别

@@ -8,7 +8,7 @@ window.XJ_DATA = {
   "sheet": "assets/sheet.jpg",
   "sheetWebp": "assets/sheet.webp",
   "lan": "http://192.168.0.156:8791/",
-  "build": "202612061817",
+  "build": "202612061915",
   "bgSource": "C:\\Users\\DELL\\Desktop\\西厢记\\视频片段",
   "paintingSource": "E:\\视频\\西厢记\\20260514德藏版西厢21图-调色"
  },
@@ -29,6 +29,7 @@ window.XJ_DATA = {
     "src": "",
     "file": "",
     "dur": 0,
+    "poster": "",
     "label": "全剧简介"
    }
   },
@@ -48,6 +49,7 @@ window.XJ_DATA = {
     "src": "assets/bg/02.mp4",
     "file": "1投禅.mp4",
     "dur": 4.57,
+    "poster": "assets/poster/02.jpg",
     "label": "山寺石阶"
    }
   },
@@ -67,6 +69,7 @@ window.XJ_DATA = {
     "src": "assets/bg/03.mp4",
     "file": "2遇艳.mp4",
     "dur": 8.37,
+    "poster": "assets/poster/03.jpg",
     "label": "庭院太湖石"
    }
   },
@@ -86,6 +89,7 @@ window.XJ_DATA = {
     "src": "assets/bg/04.mp4",
     "file": "3庚句.mp4",
     "dur": 4.07,
+    "poster": "assets/poster/04.jpg",
     "label": "庭院池岸"
    }
   },
@@ -105,6 +109,7 @@ window.XJ_DATA = {
     "src": "assets/bg/05.mp4",
     "file": "4附斋.mp4",
     "dur": 4.8,
+    "poster": "assets/poster/05.jpg",
     "label": "佛殿香火"
    }
   },
@@ -124,6 +129,7 @@ window.XJ_DATA = {
     "src": "assets/bg/06.mp4",
     "file": "5解围.mp4",
     "dur": 4.57,
+    "poster": "assets/poster/06.jpg",
     "label": "夜色灯笼"
    }
   },
@@ -143,6 +149,7 @@ window.XJ_DATA = {
     "src": "assets/bg/07.mp4",
     "file": "6邀谢.mp4",
     "dur": 4.27,
+    "poster": "assets/poster/07.jpg",
     "label": "回廊月洞"
    }
   },
@@ -162,6 +169,7 @@ window.XJ_DATA = {
     "src": "assets/bg/08.mp4",
     "file": "7负盟.mp4",
     "dur": 6.23,
+    "poster": "assets/poster/08.jpg",
     "label": "庭院设席"
    }
   },
@@ -181,6 +189,7 @@ window.XJ_DATA = {
     "src": "assets/bg/09.mp4",
     "file": "8听琴.mp4",
     "dur": 7.47,
+    "poster": "assets/poster/09.jpg",
     "label": "月夜洞门"
    }
   },
@@ -200,6 +209,7 @@ window.XJ_DATA = {
     "src": "assets/bg/10.mp4",
     "file": "9传书.mp4",
     "dur": 5.17,
+    "poster": "assets/poster/10.jpg",
     "label": "池畔庭院"
    }
   },
@@ -219,6 +229,7 @@ window.XJ_DATA = {
     "src": "assets/bg/11.mp4",
     "file": "10省简.mp4",
     "dur": 3.6,
+    "poster": "assets/poster/11.jpg",
     "label": "廊下屏门"
    }
   },
@@ -238,6 +249,7 @@ window.XJ_DATA = {
     "src": "assets/bg/12.mp4",
     "file": "11逾恒.mp4",
     "dur": 2.6,
+    "poster": "assets/poster/12.jpg",
     "label": "池上夜色"
    }
   },
@@ -257,6 +269,7 @@ window.XJ_DATA = {
     "src": "assets/bg/13.mp4",
     "file": "12订约.mp4",
     "dur": 7.47,
+    "poster": "assets/poster/13.jpg",
     "label": "帐幔绣榻"
    }
   },
@@ -276,6 +289,7 @@ window.XJ_DATA = {
     "src": "assets/bg/14.mp4",
     "file": "13就欢.mp4",
     "dur": 3.87,
+    "poster": "assets/poster/14.jpg",
     "label": "帐幔绣榻"
    }
   },
@@ -295,6 +309,7 @@ window.XJ_DATA = {
     "src": "assets/bg/15.mp4",
     "file": "14拷红.mp4",
     "dur": 3.83,
+    "poster": "assets/poster/15.jpg",
     "label": "厅堂挂像"
    }
   },
@@ -314,6 +329,7 @@ window.XJ_DATA = {
     "src": "assets/bg/16.mp4",
     "file": "15伤别.mp4",
     "dur": 4.53,
+    "poster": "assets/poster/16.jpg",
     "label": "长亭山道"
    }
   },
@@ -333,6 +349,7 @@ window.XJ_DATA = {
     "src": "assets/bg/17.mp4",
     "file": "16入梦.mp4",
     "dur": 3.8,
+    "poster": "assets/poster/17.jpg",
     "label": "江天梦影"
    }
   },
@@ -352,6 +369,7 @@ window.XJ_DATA = {
     "src": "assets/bg/18.mp4",
     "file": "17报第.mp4",
     "dur": 4.1,
+    "poster": "assets/poster/18.jpg",
     "label": "院落层阶"
    }
   },
@@ -371,6 +389,7 @@ window.XJ_DATA = {
     "src": "assets/bg/19.mp4",
     "file": "18酬笺.mp4",
     "dur": 3.83,
+    "poster": "assets/poster/19.jpg",
     "label": "窗前书案"
    }
   },
@@ -390,6 +409,7 @@ window.XJ_DATA = {
     "src": "assets/bg/20.mp4",
     "file": "19拒婚.mp4",
     "dur": 3.6,
+    "poster": "assets/poster/20.jpg",
     "label": "彩画高台"
    }
   },
@@ -409,6 +429,7 @@ window.XJ_DATA = {
     "src": "assets/bg/21.mp4",
     "file": "20完婚赴任.mp4",
     "dur": 4.33,
+    "poster": "assets/poster/21.jpg",
     "label": "江上舟船"
    }
   }

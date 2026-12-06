@@ -181,9 +181,30 @@ function setPage(n, animate) {
   const src = p.bg.src + vq();
   if (p.bg.kind === "video") {
     card.style.visibility = "";
-    still.classList.remove("on");
-    if (vid.getAttribute("src") !== src) { vid.setAttribute("src", src); vid.load(); }
-    vid.classList.add("on");
+    // 先贴首帧海报（~20KB，半秒就出），视频缓冲够了再淡入替换。
+    // 慢网下视频要等几十秒，没有海报就是一片黑，看起来像"加载不出来"。
+    const poster = p.bg.poster ? (p.bg.poster + vq()) : "";
+    const sameSrc = vid.getAttribute("src") === src;
+    if (poster && !sameSrc) {
+      still.style.backgroundImage = 'url("' + poster + '")';
+      still.classList.add("on");
+      vid.classList.remove("on");
+    } else {
+      still.classList.remove("on");
+      vid.classList.add("on");
+    }
+    if (!sameSrc) {
+      vid.setAttribute("src", src);
+      vid.load();
+      const swap = () => {
+        vid.removeEventListener("canplay", swap);
+        if (vid.getAttribute("src") === src) {
+          still.classList.remove("on");
+          vid.classList.add("on");
+        }
+      };
+      vid.addEventListener("canplay", swap);
+    }
     vid.play().catch(() => {});
   } else if (p.bg.kind === "image") {
     card.style.visibility = "";

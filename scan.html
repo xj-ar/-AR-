@@ -468,7 +468,7 @@ async function main() {
   // 识别目标：assets/target/NN.jpg（德藏版原画，由 build_targets.py 生成）
   // 默认只认 21 张单图；要让「整纸拼版」也能认，加 ?sheet=1
   const targets = D.pages.map(p => ({
-    url: p.target || ("assets/target/" + pad2(p.page) + ".jpg"),
+    url: p.target || ("assets/target/" + pad2(p.page) + ".webp"),
     kind: "page",
     page: p.page,
     label: "第 " + p.page + " 面 " + p.title

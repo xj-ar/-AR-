@@ -52,9 +52,12 @@
       this.tg = [];
       const descs = [];
       let offset = 0;
+      // 先并行把图片全部拉下来，再顺序算特征。
+      // 原来是一张一张 await，21 张就要 21 个 RTT，手机 4G 上白白多等好几秒。
+      const imgs = await Promise.all(this.opt.targets.map(s => this._load(s.url)));
       for (let i = 0; i < this.opt.targets.length; i++) {
         const spec = this.opt.targets[i];
-        const img = await this._load(spec.url);
+        const img = imgs[i];
         const idx = this._features(img, Math.round(REF_W * this.opt.idxScale), this.opt.idxFeatures);
         descs.push(idx.des);
         this.tg.push({

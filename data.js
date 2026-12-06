@@ -8,7 +8,7 @@ window.XJ_DATA = {
   "sheet": "assets/sheet.jpg",
   "sheetWebp": "assets/sheet.webp",
   "lan": "http://192.168.0.156:8791/",
-  "build": "202612051949",
+  "build": "202612061817",
   "bgSource": "C:\\Users\\DELL\\Desktop\\西厢记\\视频片段",
   "paintingSource": "E:\\视频\\西厢记\\20260514德藏版西厢21图-调色"
  },

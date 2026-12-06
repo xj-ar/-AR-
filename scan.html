@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>西厢记 · 扫画看 AR</title>
+<title>瑗垮帰璁?路 鎵敾鐪?AR</title>
 <style>
   :root{
     --ink:#0b0a09;--paper:#ece2cd;--gold:#c9a35e;--gold2:#e8cf99;--dim:#8b8175;
@@ -18,7 +18,7 @@
   #cam{position:fixed;left:0;top:0;width:100%;height:100%;object-fit:cover;background:#000;
     transform:translateZ(0)}
 
-  /* 跟踪平面：局部坐标系 BASE_W x BASE_H，由 matrix3d 贴到画面四角 */
+  /* 璺熻釜骞抽潰锛氬眬閮ㄥ潗鏍囩郴 BASE_W x BASE_H锛岀敱 matrix3d 璐村埌鐢婚潰鍥涜 */
   #plane{position:fixed;left:0;top:0;transform-origin:0 0;will-change:transform;
     opacity:0;transition:opacity .35s ease;pointer-events:none}
   #plane.on{opacity:1}
@@ -84,7 +84,7 @@
     transition:opacity .3s;pointer-events:none;text-align:center}
   .toast.on{opacity:1}
 
-  /* 扫到之后浮出的简介：认出哪一面就显示哪一面的文字 */
+  /* 鎵埌涔嬪悗娴嚭鐨勭畝浠嬶細璁ゅ嚭鍝竴闈㈠氨鏄剧ず鍝竴闈㈢殑鏂囧瓧 */
   #intro{position:fixed;left:16px;right:16px;bottom:80px;z-index:18;max-width:620px;
     opacity:0;transform:translateY(10px);pointer-events:none;
     transition:opacity .45s ease,transform .45s ease}
@@ -112,22 +112,22 @@
 <div class="reticle off" id="reticle"><i></i><i></i><i></i><i></i></div>
 
 <div class="hint" id="hint">
-  <b>把手机对准那张画</b>
-  <span>二十一面整纸 · 认出来就会浮起这一面的影像</span>
+  <b>鎶婃墜鏈哄鍑嗛偅寮犵敾</b>
+  <span>浜屽崄涓€闈㈡暣绾?路 璁ゅ嚭鏉ュ氨浼氭诞璧疯繖涓€闈㈢殑褰卞儚</span>
 </div>
 
 <div class="hud top">
-  <div class="pill"><span class="dot"></span><span id="status">正在找画面…</span></div>
+  <div class="pill"><span class="dot"></span><span id="status">姝ｅ湪鎵剧敾闈⑩€?/span></div>
   <div style="display:flex;gap:8px">
-    <button class="btn wide" id="reset" type="button">正视角</button>
-    <button class="btn" id="close" type="button" aria-label="关闭">✕</button>
+    <button class="btn wide" id="reset" type="button">姝ｈ瑙?/button>
+    <button class="btn" id="close" type="button" aria-label="鍏抽棴">鉁?/button>
   </div>
 </div>
 
 <div class="hud bottom">
-  <button class="btn" id="prev" type="button" aria-label="上一页">‹</button>
-  <button class="btn wide" id="now" type="button">第 01 面 · 莺莺像</button>
-  <button class="btn" id="next" type="button" aria-label="下一页">›</button>
+  <button class="btn" id="prev" type="button" aria-label="涓婁竴椤?>鈥?/button>
+  <button class="btn wide" id="now" type="button">绗?01 闈?路 鑾鸿幒鍍?/button>
+  <button class="btn" id="next" type="button" aria-label="涓嬩竴椤?>鈥?/button>
 </div>
 
 <div id="intro">
@@ -137,10 +137,10 @@
 
 <div id="boot">
   <div>
-    <h1>西厢记 · 扫画看 AR</h1>
-    <p id="bootMsg">正在加载识别引擎（约 10MB，仅首次）</p>
+    <h1>瑗垮帰璁?路 鎵敾鐪?AR</h1>
+    <p id="bootMsg">姝ｅ湪鍔犺浇璇嗗埆寮曟搸锛堢害 10MB锛屼粎棣栨锛?/p>
     <div class="bar"><i></i></div>
-    <p class="boot-tip" id="bootTip">识别引擎 3.4MB + 21 张识别图 4MB；首次可能要 1–2 分钟，<br>加载过一次后 10 分钟内再开会走缓存。</p>
+    <p class="boot-tip" id="bootTip">璇嗗埆寮曟搸 3.4MB + 21 寮犺瘑鍒浘 4MB锛涢娆″彲鑳借 1鈥? 鍒嗛挓锛?br>鍔犺浇杩囦竴娆″悗 10 鍒嗛挓鍐呭啀寮€浼氳蛋缂撳瓨銆?/p>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -154,23 +154,22 @@ const $ = s => document.querySelector(s);
 const pad2 = n => String(n).padStart(2, "0");
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
-const BASE_W = 1000;                  // 平面局部坐标宽度
-const D = window.XJ_DATA;
+const BASE_W = 1000;                  // 骞抽潰灞€閮ㄥ潗鏍囧搴?const D = window.XJ_DATA;
 const S = {
   page: 1,
   planeOn: false,
-  quad: null,                          // 平滑后的四角（屏幕坐标）
+  quad: null,                          // 骞虫粦鍚庣殑鍥涜锛堝睆骞曞潗鏍囷級
   raw: null, H: null,
-  rx: 0, ry: 0,                        // 拖动产生的 3D 旋转
+  rx: 0, ry: 0,                        // 鎷栧姩浜х敓鐨?3D 鏃嬭浆
   lastHit: 0,
   tracking: true,
-  facing: ""                           // 'environment' = 后置，'user' = 前置
+  facing: ""                           // 'environment' = 鍚庣疆锛?user' = 鍓嶇疆
 };
 
-/* ───────── 页面 / 背景 ───────── */
+/* 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€ 椤甸潰 / 鑳屾櫙 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€ */
 const pageData = n => D.pages[n - 1];
 
-// 素材加版本号：换了视频/图，手机不会抱着缓存里的旧版不放
+// 绱犳潗鍔犵増鏈彿锛氭崲浜嗚棰?鍥撅紝鎵嬫満涓嶄細鎶辩潃缂撳瓨閲岀殑鏃х増涓嶆斁
 const vq = () => (D.meta && D.meta.build) ? ("?v=" + D.meta.build) : "";
 
 function setPage(n, animate) {
@@ -181,9 +180,7 @@ function setPage(n, animate) {
   const src = p.bg.src + vq();
   if (p.bg.kind === "video") {
     card.style.visibility = "";
-    // 先贴首帧海报（~20KB，半秒就出），视频缓冲够了再淡入替换。
-    // 慢网下视频要等几十秒，没有海报就是一片黑，看起来像"加载不出来"。
-    const poster = p.bg.poster ? (p.bg.poster + vq()) : "";
+    // 鍏堣创棣栧抚娴锋姤锛垀20KB锛屽崐绉掑氨鍑猴級锛岃棰戠紦鍐插浜嗗啀娣″叆鏇挎崲銆?    // 鎱㈢綉涓嬭棰戣绛夊嚑鍗佺锛屾病鏈夋捣鎶ュ氨鏄竴鐗囬粦锛岀湅璧锋潵鍍?鍔犺浇涓嶅嚭鏉?銆?    const poster = p.bg.poster ? (p.bg.poster + vq()) : "";
     const sameSrc = vid.getAttribute("src") === src;
     if (poster && !sameSrc) {
       still.style.backgroundImage = 'url("' + poster + '")';
@@ -212,27 +209,24 @@ function setPage(n, animate) {
     still.style.backgroundImage = 'url("' + src + '")';
     still.classList.remove("on"); void still.offsetWidth; still.classList.add("on");
   } else {
-    // 这一面没有影像（第 1 面 莺莺像 = 全剧简介）：画面那块整体不显示，只留简介
-    vid.pause(); vid.classList.remove("on"); still.classList.remove("on");
+    // 杩欎竴闈㈡病鏈夊奖鍍忥紙绗?1 闈?鑾鸿幒鍍?= 鍏ㄥ墽绠€浠嬶級锛氱敾闈㈤偅鍧楁暣浣撲笉鏄剧ず锛屽彧鐣欑畝浠?    vid.pause(); vid.classList.remove("on"); still.classList.remove("on");
     card.style.visibility = "hidden";
   }
-  $("#now").textContent = "第 " + pad2(p.page) + " 面 · " + p.title;
-  $("#introTitle").textContent = "第 " + pad2(p.page) + " 面 · " + p.title;
+  $("#now").textContent = "绗?" + pad2(p.page) + " 闈?路 " + p.title;
+  $("#introTitle").textContent = "绗?" + pad2(p.page) + " 闈?路 " + p.title;
   $("#introText").textContent = p.intro || "";
   $("#introAr").textContent = p.ar || "";
   $("#introAr").style.display = p.ar ? "block" : "none";
   localStorage.setItem("xj_page", String(S.page));
 }
 
-/* ───────── 相机 ───────── */
-/* facingMode 用 ideal 是软约束：浏览器找不到后置就偷偷退回前置。
-   所以这里 exact 硬要求，失败再逐级退，最后按设备名找一个「后置」。
-   想强制前置（笔记本自测）：地址加 ?cam=front */
+/* 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€ 鐩告満 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€ */
+/* facingMode 鐢?ideal 鏄蒋绾︽潫锛氭祻瑙堝櫒鎵句笉鍒板悗缃氨鍋峰伔閫€鍥炲墠缃€?   鎵€浠ヨ繖閲?exact 纭姹傦紝澶辫触鍐嶉€愮骇閫€锛屾渶鍚庢寜璁惧鍚嶆壘涓€涓€屽悗缃€嶃€?   鎯冲己鍒跺墠缃紙绗旇鏈嚜娴嬶級锛氬湴鍧€鍔??cam=front */
 const CAM_BASE = { width: { ideal: 1920 }, height: { ideal: 1080 } };
 
 function camTag() {
-  if (S.facing === "environment") return "后置 · ";
-  if (S.facing === "user") return "前置 · ";
+  if (S.facing === "environment") return "鍚庣疆 路 ";
+  if (S.facing === "user") return "鍓嶇疆 路 ";
   return "";
 }
 
@@ -240,7 +234,7 @@ async function pickBackByName() {
   let devs = [];
   try { devs = await navigator.mediaDevices.enumerateDevices(); } catch (e) { return null; }
   const back = devs.find(d => d.kind === "videoinput" &&
-    /back|rear|environment|后置|背面|后摄像头/i.test(d.label || ""));
+    /back|rear|environment|鍚庣疆|鑳岄潰|鍚庢憚鍍忓ご/i.test(d.label || ""));
   if (!back) return null;
   try {
     return await navigator.mediaDevices.getUserMedia({
@@ -252,10 +246,10 @@ async function pickBackByName() {
 
 async function startCamera() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    throw new Error("这个浏览器没有摄像头接口");
+    throw new Error("杩欎釜娴忚鍣ㄦ病鏈夋憚鍍忓ご鎺ュ彛");
   }
   if (!window.isSecureContext) {
-    throw new Error("摄像头要 HTTPS（或 localhost）。请用本机 serve.py --https 起服务，或把页面放到 https 站点上");
+    throw new Error("鎽勫儚澶磋 HTTPS锛堟垨 localhost锛夈€傝鐢ㄦ湰鏈?serve.py --https 璧锋湇鍔★紝鎴栨妸椤甸潰鏀惧埌 https 绔欑偣涓?);
   }
   const forceFront = (new URLSearchParams(location.search).get("cam") || "").toLowerCase() === "front";
   const chain = forceFront
@@ -269,10 +263,9 @@ async function startCamera() {
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: Object.assign({}, CAM_BASE, v) }); break; }
     catch (e) { lastErr = e; }
   }
-  if (!stream) throw lastErr || new Error("打不开摄像头");
+  if (!stream) throw lastErr || new Error("鎵撲笉寮€鎽勫儚澶?);
 
-  // 有的安卓机无视 facingMode，直接开前置：按设备名再找一个后置换掉
-  const track = stream.getVideoTracks()[0];
+  // 鏈夌殑瀹夊崜鏈烘棤瑙?facingMode锛岀洿鎺ュ紑鍓嶇疆锛氭寜璁惧鍚嶅啀鎵句竴涓悗缃崲鎺?  const track = stream.getVideoTracks()[0];
   S.facing = (track && track.getSettings && track.getSettings().facingMode) || "";
   if (!forceFront && S.facing !== "environment") {
     const alt = await pickBackByName();
@@ -288,12 +281,12 @@ async function startCamera() {
   cam.srcObject = stream;
   await cam.play();
   window.__scan.facing = S.facing || "unknown";
-  $("#status").textContent = camTag() + "正在找画面…";
+  $("#status").textContent = camTag() + "姝ｅ湪鎵剧敾闈⑩€?;
   return stream;
 }
 
-/* ───────── 平面贴合 ───────── */
-/* 竖屏时用 contain：整纸是横的，用 cover 会把大半张裁掉，AR 内容跑到屏幕外 */
+/* 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€ 骞抽潰璐村悎 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€ */
+/* 绔栧睆鏃剁敤 contain锛氭暣绾告槸妯殑锛岀敤 cover 浼氭妸澶у崐寮犺鎺夛紝AR 鍐呭璺戝埌灞忓箷澶?*/
 const fitMode = () => (innerWidth < innerHeight ? "contain" : "cover");
 
 function coverMap() {
@@ -308,7 +301,7 @@ function placePlane(hit) {
   const m = coverMap();
   const cam = $("#cam");
   cam.style.objectFit = fitMode();
-  const f = hit.frameW / m.vw;                     // 帧坐标 -> 视频坐标
+  const f = hit.frameW / m.vw;                     // 甯у潗鏍?-> 瑙嗛鍧愭爣
   const q = hit.quad.map(([x, y]) => [x / f * m.k + m.ox, y / f * m.k + m.oy]);
 
   if (!S.quad) S.quad = q.map(p => p.slice());
@@ -334,7 +327,7 @@ function placePlane(hit) {
   $("#reticle").classList.add("off");
 }
 
-/* 当前页在纸上的位置：单面目标就是整块，整纸目标是其中一格 */
+/* 褰撳墠椤靛湪绾镐笂鐨勪綅缃細鍗曢潰鐩爣灏辨槸鏁村潡锛屾暣绾哥洰鏍囨槸鍏朵腑涓€鏍?*/
 function layoutCard() {
   const p = pageData(S.page);
   const card = $("#card");
@@ -351,7 +344,7 @@ function layoutCard() {
     S.ry.toFixed(1) + "deg)";
 }
 
-/* 点纸上的某一格 -> 切到那一面（只在整纸目标下有意义） */
+/* 鐐圭焊涓婄殑鏌愪竴鏍?-> 鍒囧埌閭ｄ竴闈紙鍙湪鏁寸焊鐩爣涓嬫湁鎰忎箟锛?*/
 function hitTest(sx, sy) {
   if (!S.H || S.hitKind === "page") return;
   const [a, b, c, d, e, f, g, h, i] = S.H;
@@ -368,7 +361,7 @@ function hitTest(sx, sy) {
   if (p && p.page !== S.page) { setPage(p.page); layoutCard(); }
 }
 
-/* ───────── 跟踪循环 ───────── */
+/* 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€ 璺熻釜寰幆 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€ */
 let tracker = null, lastTrack = 0, lostAt = 0;
 window.__scan = { frames: 0, tries: 0, hits: 0, matches: 0, vw: 0, vh: 0, err: "" };
 
@@ -378,8 +371,7 @@ function loop(now) {
   if (!tracker || !tracker.ready || !cam.videoWidth) return;
   window.__scan.frames++;
   window.__scan.vw = cam.videoWidth; window.__scan.vh = cam.videoHeight;
-  if (now - lastTrack < 70) return;          // ~14fps 足够，留出渲染时间
-  lastTrack = now;
+  if (now - lastTrack < 70) return;          // ~14fps 瓒冲锛岀暀鍑烘覆鏌撴椂闂?  lastTrack = now;
   let hit = null;
   const t0 = performance.now();
   try {
@@ -396,31 +388,29 @@ function loop(now) {
     lostAt = 0;
     placePlane(hit);
     if (hit.kind === "page" && hit.page && hit.page !== S.page) {
-      setPage(hit.page);      // 扫到哪一页，就显示哪一页
-      layoutCard();
+      setPage(hit.page);      // 鎵埌鍝竴椤碉紝灏辨樉绀哄摢涓€椤?      layoutCard();
     }
-    $("#status").textContent = camTag() + "已锁定 · " + (hit.kind === "page" ? "第 " + pad2(S.page) + " 面" : "整纸");
+    $("#status").textContent = camTag() + "宸查攣瀹?路 " + (hit.kind === "page" ? "绗?" + pad2(S.page) + " 闈? : "鏁寸焊");
     $("#reticle").classList.add("off");
   } else if (S.planeOn) {
     if (!lostAt) lostAt = now;
-    if (now - lostAt > 450) {                 // 丢了就先隐，别乱飘
-      S.planeOn = false;
+    if (now - lostAt > 450) {                 // 涓簡灏卞厛闅愶紝鍒贡椋?      S.planeOn = false;
       $("#plane").classList.remove("on");
       $("#intro").classList.remove("on");
       $("#reticle").classList.remove("off");
-      $("#status").textContent = camTag() + "正在找画面…";
+      $("#status").textContent = camTag() + "姝ｅ湪鎵剧敾闈⑩€?;
       $("#hint").classList.remove("off");
     }
   }
 }
 
-/* ───────── 交互 ───────── */
+/* 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€ 浜や簰 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€ */
 function bindGestures() {
   const card = $("#card");
   let drag = null;
   card.addEventListener("pointerdown", e => {
     drag = { x: e.clientX, y: e.clientY, rx: S.rx, ry: S.ry, moved: false };
-    try { card.setPointerCapture(e.pointerId); } catch (err) { /* 合成事件没有真实 pointerId */ }
+    try { card.setPointerCapture(e.pointerId); } catch (err) { /* 鍚堟垚浜嬩欢娌℃湁鐪熷疄 pointerId */ }
   });
   card.addEventListener("pointermove", e => {
     if (!drag) return;
@@ -435,7 +425,7 @@ function bindGestures() {
   card.addEventListener("pointercancel", () => { drag = null; });
   card.addEventListener("dblclick", () => { S.rx = S.ry = 0; $("#card").style.transform = ""; });
 
-  // 点纸上别的一格 -> 换页
+  // 鐐圭焊涓婂埆鐨勪竴鏍?-> 鎹㈤〉
   addEventListener("pointerup", e => {
     if (e.target.closest("#card") || e.target.closest("button")) return;
     if (e.target.id === "card") return;
@@ -447,7 +437,7 @@ function bindGestures() {
   $("#now").onclick = () => { setPage(S.page + 1); layoutCard(); };
   $("#reset").onclick = () => { S.rx = S.ry = 0; $("#card").style.transform = ""; };
   $("#close").onclick = () => {
-    if (history.length > 1) history.back(); else location.href = "index.html";
+    if (history.length > 1) history.back(); else location.href = "fold.html";
   };
 }
 
@@ -459,11 +449,11 @@ function toast(msg, ms = 4200) {
   t._h = setTimeout(() => t.classList.remove("on"), ms);
 }
 
-/* ───────── 启动 ───────── */
+/* 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€ 鍚姩 鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€ */
 async function main() {
-  if (!D) { $("#bootMsg").textContent = "data.js 没加载到"; return; }
+  if (!D) { $("#bootMsg").textContent = "data.js 娌″姞杞藉埌"; return; }
   try {
-    $("#bootMsg").textContent = "正在打开摄像头…";
+    $("#bootMsg").textContent = "姝ｅ湪鎵撳紑鎽勫儚澶粹€?;
     await startCamera();
   } catch (e) {
     $("#boot").classList.add("off");
@@ -477,27 +467,25 @@ async function main() {
   const p0 = +(qs.get("page") || 0);
   if (p0 >= 1 && p0 <= D.pages.length) S.page = p0;
 
-  $("#bootMsg").textContent = "正在建立识别库（德藏版 21 图）";
+  $("#bootMsg").textContent = "姝ｅ湪寤虹珛璇嗗埆搴擄紙寰疯棌鐗?21 鍥撅級";
 
-  // 跨境/手机网络下这步要几十秒到两分钟，得让访客看见计时器，否则以为卡死了
-  const tBoot = performance.now();
+  // 璺ㄥ/鎵嬫満缃戠粶涓嬭繖姝ヨ鍑犲崄绉掑埌涓ゅ垎閽燂紝寰楄璁垮鐪嬭璁℃椂鍣紝鍚﹀垯浠ヤ负鍗℃浜?  const tBoot = performance.now();
   const bootTick = setInterval(() => {
     const sec = Math.round((performance.now() - tBoot) / 1000);
-    if (sec >= 3) $("#bootMsg").textContent = "正在建立识别库… " + sec + "s";
+    if (sec >= 3) $("#bootMsg").textContent = "姝ｅ湪寤虹珛璇嗗埆搴撯€?" + sec + "s";
   }, 500);
 
-  // 识别目标：assets/target/NN.jpg（德藏版原画，由 build_targets.py 生成）
-  // 默认只认 21 张单图；要让「整纸拼版」也能认，加 ?sheet=1
+  // 璇嗗埆鐩爣锛歛ssets/target/NN.jpg锛堝痉钘忕増鍘熺敾锛岀敱 build_targets.py 鐢熸垚锛?  // 榛樿鍙 21 寮犲崟鍥撅紱瑕佽銆屾暣绾告嫾鐗堛€嶄篃鑳借锛屽姞 ?sheet=1
   const targets = D.pages.map(p => ({
     url: p.target || ("assets/target/" + pad2(p.page) + ".webp"),
     kind: "page",
     page: p.page,
-    label: "第 " + p.page + " 面 " + p.title
+    label: "绗?" + p.page + " 闈?" + p.title
   }));
   if (/[?&]sheet=1/.test(location.search)) {
     targets.unshift(
-      { url: "assets/sheet.jpg", kind: "sheet", page: 0, label: "整纸（正放）" },
-      { url: "assets/sheet.webp", kind: "sheet", page: 0, label: "整纸（原图）" }
+      { url: "assets/sheet.jpg", kind: "sheet", page: 0, label: "鏁寸焊锛堟鏀撅級" },
+      { url: "assets/sheet.webp", kind: "sheet", page: 0, label: "鏁寸焊锛堝師鍥撅級" }
     );
   }
 
@@ -506,8 +494,8 @@ async function main() {
     await tracker.init();
   } catch (e) {
     clearInterval(bootTick);
-    $("#bootMsg").textContent = "识别库建立失败：" + (e && e.message || e) +
-      "（多半是 assets/target/ 里少图，重跑 python build_targets.py）";
+    $("#bootMsg").textContent = "璇嗗埆搴撳缓绔嬪け璐ワ細" + (e && e.message || e) +
+      "锛堝鍗婃槸 assets/target/ 閲屽皯鍥撅紝閲嶈窇 python build_targets.py锛?;
     return;
   }
   clearInterval(bootTick);
@@ -516,14 +504,13 @@ async function main() {
   $("#boot").classList.add("off");
   window.__scan.targets = tracker.tg.length;
   window.__scan.initMs = tracker.initMs;
-  window.__tracker = tracker;        // 调试/自检用：可喂 canvas 测识别
-  requestAnimationFrame(loop);
+  window.__tracker = tracker;        // 璋冭瘯/鑷鐢細鍙杺 canvas 娴嬭瘑鍒?  requestAnimationFrame(loop);
 }
 
 bindGestures();
 main();
 
-// 截图/自动化用：?shot=1 时挂一个慢图片，把 load 事件拖住，让 --screenshot 等到 AR 出来再拍
+// 鎴浘/鑷姩鍖栫敤锛?shot=1 鏃舵寕涓€涓參鍥剧墖锛屾妸 load 浜嬩欢鎷栦綇锛岃 --screenshot 绛夊埌 AR 鍑烘潵鍐嶆媿
 if (/[?&]shot=1/.test(location.search)) {
   document.write('<img src="/__delay?ms=7000" alt="" style="position:fixed;opacity:0;pointer-events:none">');
 }

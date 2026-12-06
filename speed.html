@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>网速自检</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b0a09;color:#cbbd9f;
+    font:15px/1.8 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    display:grid;place-items:center;text-align:center;padding:20px}
+  .box{max-width:420px}
+  h1{font:400 18px/1.6 "KaiTi",serif;letter-spacing:.2em;color:#e8cf99;margin:0 0 18px}
+  #out{font-size:15px;line-height:2.1;white-space:pre-wrap;color:#e6d9c2}
+  .big{font-size:30px;color:#e8cf99;letter-spacing:.05em}
+  .dim{color:#8b8175;font-size:12px;margin-top:18px}
+  a{color:#e8cf99}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>到服务器的网速</h1>
+  <div id="out">正在测…</div>
+  <div class="dim" id="meta"></div>
+</div>
+<script>
+const FILES = ["assets/bg/03.mp4", "assets/poster/03.jpg", "assets/target/03.webp"];
+const out = document.getElementById("out");
+
+function fmt(kbps) {
+  if (kbps >= 1024) return (kbps / 1024).toFixed(2) + " MB/s";
+  return Math.round(kbps) + " KB/s";
+}
+function verdict(kbps) {
+  if (kbps < 30) return "极慢 —— 视频必然卡（131KB 要 " + Math.round(131 / kbps) + " 秒）";
+  if (kbps < 120) return "偏慢 —— 视频要 " + Math.round(131 / kbps) + " 秒才出";
+  if (kbps < 400) return "一般 —— 视频约 " + Math.max(1, Math.round(131 / kbps)) + " 秒";
+  return "良好 —— 视频 1 秒内";
+}
+
+(async () => {
+  const lines = [];
+  const conn = navigator.connection || {};
+  if (conn.effectiveType || conn.downlink) {
+    lines.push("系统估计: " + (conn.effectiveType || "-") + " / " + (conn.downlink || "-") + " Mbps");
+  }
+  let sum = 0, n = 0;
+  for (const f of FILES) {
+    const t0 = performance.now();
+    try {
+      const r = await fetch(f + "?nocache=" + Date.now(), { cache: "no-store" });
+      const b = await r.blob();
+      const sec = (performance.now() - t0) / 1000;
+      const kbps = b.size / 1024 / sec;
+      sum += kbps; n++;
+      lines.push(f.split("/").pop() + ": " + Math.round(b.size / 1024) + "KB / " + sec.toFixed(2) + "s = " + fmt(kbps));
+    } catch (e) {
+      lines.push(f + ": 失败 " + e.message);
+    }
+  }
+  const avg = n ? sum / n : 0;
+  out.innerHTML = lines.join("<br>") +
+    '<br><br><span class="big">' + fmt(avg) + "</span><br>" + verdict(avg);
+  document.getElementById("meta").textContent =
+    "把这个数字告我即可。测速文件约 700KB，会走你的流量。";
+})();
+</script>
+</body>
+</html>

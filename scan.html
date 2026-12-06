@@ -73,6 +73,7 @@
   #boot.off{opacity:0;pointer-events:none}
   #boot h1{margin:0 0 12px;font:400 20px/1.5 var(--kai);letter-spacing:.3em;color:var(--gold2)}
   #boot p{margin:0;font-size:12px;letter-spacing:.16em;color:#8b8175}
+  #boot .boot-tip{margin-top:18px;font-size:11px;line-height:1.95;letter-spacing:.04em;color:#6b645a}
   #boot .bar{margin:20px auto 0;width:180px;height:2px;background:#241f1a;overflow:hidden}
   #boot .bar i{display:block;height:100%;width:30%;background:var(--gold);
     animation:load 1.2s ease-in-out infinite}
@@ -139,6 +140,7 @@
     <h1>西厢记 · 扫画看 AR</h1>
     <p id="bootMsg">正在加载识别引擎（约 10MB，仅首次）</p>
     <div class="bar"><i></i></div>
+    <p class="boot-tip" id="bootTip">识别引擎 3.4MB + 21 张识别图 4MB；首次可能要 1–2 分钟，<br>加载过一次后 10 分钟内再开会走缓存。</p>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -454,7 +456,14 @@ async function main() {
   const p0 = +(qs.get("page") || 0);
   if (p0 >= 1 && p0 <= D.pages.length) S.page = p0;
 
-  $("#bootMsg").textContent = "正在建立识别库（德藏版 21 图，约 4MB + 10MB 引擎）";
+  $("#bootMsg").textContent = "正在建立识别库（德藏版 21 图）";
+
+  // 跨境/手机网络下这步要几十秒到两分钟，得让访客看见计时器，否则以为卡死了
+  const tBoot = performance.now();
+  const bootTick = setInterval(() => {
+    const sec = Math.round((performance.now() - tBoot) / 1000);
+    if (sec >= 3) $("#bootMsg").textContent = "正在建立识别库… " + sec + "s";
+  }, 500);
 
   // 识别目标：assets/target/NN.jpg（德藏版原画，由 build_targets.py 生成）
   // 默认只认 21 张单图；要让「整纸拼版」也能认，加 ?sheet=1
@@ -475,10 +484,12 @@ async function main() {
   try {
     await tracker.init();
   } catch (e) {
+    clearInterval(bootTick);
     $("#bootMsg").textContent = "识别库建立失败：" + (e && e.message || e) +
       "（多半是 assets/target/ 里少图，重跑 python build_targets.py）";
     return;
   }
+  clearInterval(bootTick);
   setPage(S.page);
   layoutCard();
   $("#boot").classList.add("off");

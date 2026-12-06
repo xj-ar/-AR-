@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>西厢记 · 扫画看 AR</title>
+<style>
+  :root{
+    --ink:#0b0a09;--paper:#ece2cd;--gold:#c9a35e;--gold2:#e8cf99;--dim:#8b8175;
+    --serif:"Songti SC","Source Han Serif SC","Noto Serif CJK SC","SimSun",serif;
+    --kai:"Kaiti SC","STKaiti","KaiTi","Songti SC",serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;color:var(--paper);
+    background:radial-gradient(120% 90% at 50% 45%,#1a1613 0%,#0b0a09 60%,#060505 100%);
+    font:14px/1.6 var(--serif);user-select:none}
+
+  #cam{position:fixed;left:0;top:0;width:100%;height:100%;object-fit:cover;background:#000;
+    transform:translateZ(0)}
+
+  /* 跟踪平面：局部坐标系 BASE_W x BASE_H，由 matrix3d 贴到画面四角 */
+  #plane{position:fixed;left:0;top:0;transform-origin:0 0;will-change:transform;
+    opacity:0;transition:opacity .35s ease;pointer-events:none}
+  #plane.on{opacity:1}
+  #card{position:absolute;overflow:hidden;background:#000;pointer-events:auto;
+    transform-origin:50% 50%;transition:transform .12s linear;
+    box-shadow:0 0 0 2px rgba(201,163,94,.85),0 0 0 6px rgba(12,10,9,.55),
+      0 18px 50px -12px rgba(0,0,0,.9),0 0 60px rgba(232,207,153,.18)}
+  #card .layer{position:absolute;left:0;top:0;width:100%;height:100%}
+  #card video{object-fit:cover;opacity:0;transition:opacity .4s}
+  #card video.on{opacity:1}
+  #card .still{background-size:cover;background-position:center;opacity:0;transition:opacity .4s}
+  #card .still.on{opacity:1;animation:kb 30s ease-in-out infinite alternate}
+  @keyframes kb{from{transform:scale(1.02)}to{transform:scale(1.1)}}
+  #card .shine{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;
+    background:linear-gradient(152deg,rgba(255,255,255,.14),rgba(255,255,255,0) 45%)}
+
+  /* HUD */
+  .hud{position:fixed;left:0;right:0;z-index:20;display:flex;align-items:center;gap:10px;
+    padding:14px 16px;pointer-events:none}
+  .hud.top{top:0;justify-content:space-between;
+    background:linear-gradient(rgba(6,5,4,.75),transparent)}
+  .hud.bottom{bottom:0;justify-content:center;
+    background:linear-gradient(transparent,rgba(6,5,4,.82))}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:7px 13px;border-radius:20px;
+    background:rgba(10,9,8,.72);border:1px solid rgba(201,163,94,.35);
+    font-size:11.5px;letter-spacing:.16em;color:#cbbd9f;pointer-events:none}
+  .pill .dot{width:7px;height:7px;border-radius:50%;background:#c9a35e;
+    box-shadow:0 0 8px #c9a35e;animation:pulse 1.4s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:.35;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+  .btn{pointer-events:auto;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;
+    border:1px solid rgba(201,163,94,.4);color:var(--gold2);font-size:17px;
+    background:radial-gradient(circle at 50% 30%,rgba(40,34,28,.92),rgba(10,9,8,.92))}
+  .btn:active{transform:scale(.95)}
+  .btn.wide{width:auto;height:38px;padding:0 16px;border-radius:19px;font-size:11.5px;
+    letter-spacing:.18em;color:#b9ab93}
+  .hint{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:15;
+    text-align:center;pointer-events:none;transition:opacity .5s}
+  .hint b{display:block;font:400 17px/1.6 var(--kai);letter-spacing:.22em;color:var(--gold2)}
+  .hint span{display:block;margin-top:10px;font-size:11.5px;letter-spacing:.16em;color:#9a8f7c}
+  .hint.off{opacity:0}
+  .reticle{position:fixed;left:50%;top:50%;width:52vmin;height:52vmin;transform:translate(-50%,-50%);
+    z-index:12;pointer-events:none;transition:opacity .4s}
+  .reticle i{position:absolute;width:26px;height:26px;border:1px solid rgba(232,207,153,.55)}
+  .reticle i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}
+  .reticle i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
+  .reticle i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}
+  .reticle i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+  .reticle.off{opacity:0}
+
+  #boot{position:fixed;inset:0;left:0;top:0;width:100%;height:100%;z-index:40;background:#070606;
+    display:grid;place-items:center;text-align:center;transition:opacity .6s}
+  #boot.off{opacity:0;pointer-events:none}
+  #boot h1{margin:0 0 12px;font:400 20px/1.5 var(--kai);letter-spacing:.3em;color:var(--gold2)}
+  #boot p{margin:0;font-size:12px;letter-spacing:.16em;color:#8b8175}
+  #boot .bar{margin:20px auto 0;width:180px;height:2px;background:#241f1a;overflow:hidden}
+  #boot .bar i{display:block;height:100%;width:30%;background:var(--gold);
+    animation:load 1.2s ease-in-out infinite}
+  @keyframes load{0%{transform:translateX(-100%)}100%{transform:translateX(430%)}}
+  .toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:60;max-width:86vw;
+    background:rgba(16,13,11,.95);border:1px solid rgba(201,163,94,.3);color:#e6d9c2;
+    padding:10px 16px;border-radius:3px;font-size:12px;letter-spacing:.06em;opacity:0;
+    transition:opacity .3s;pointer-events:none;text-align:center}
+  .toast.on{opacity:1}
+
+  /* 扫到之后浮出的简介：认出哪一面就显示哪一面的文字 */
+  #intro{position:fixed;left:16px;right:16px;bottom:80px;z-index:18;max-width:620px;
+    opacity:0;transform:translateY(10px);pointer-events:none;
+    transition:opacity .45s ease,transform .45s ease}
+  #intro.on{opacity:1;transform:none}
+  #intro b{display:block;margin-bottom:7px;font:400 15px/1.5 var(--kai);
+    letter-spacing:.2em;color:var(--gold2);text-shadow:0 1px 8px rgba(0,0,0,.9)}
+  #intro p{margin:0;padding:9px 13px;font-size:12.5px;line-height:1.9;letter-spacing:.05em;
+    color:#cbbfa9;background:rgba(10,9,8,.74);border-left:2px solid rgba(201,163,94,.6);
+    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  #intro p i{display:block;margin-top:6px;font-style:normal;font-size:11.5px;color:#9c8f78}
+</style>
+</head>
+<body>
+
+<video id="cam" playsinline muted autoplay></video>
+
+<div id="plane">
+  <div id="card">
+    <video id="arVid" playsinline muted loop></video>
+    <div class="layer still" id="arStill"></div>
+    <div class="shine"></div>
+  </div>
+</div>
+
+<div class="reticle off" id="reticle"><i></i><i></i><i></i><i></i></div>
+
+<div class="hint" id="hint">
+  <b>把手机对准那张画</b>
+  <span>二十一面整纸 · 认出来就会浮起这一面的影像</span>
+</div>
+
+<div class="hud top">
+  <div class="pill"><span class="dot"></span><span id="status">正在找画面…</span></div>
+  <div style="display:flex;gap:8px">
+    <button class="btn wide" id="reset" type="button">正视角</button>
+    <button class="btn" id="close" type="button" aria-label="关闭">✕</button>
+  </div>
+</div>
+
+<div class="hud bottom">
+  <button class="btn" id="prev" type="button" aria-label="上一页">‹</button>
+  <button class="btn wide" id="now" type="button">第 01 面 · 莺莺像</button>
+  <button class="btn" id="next" type="button" aria-label="下一页">›</button>
+</div>
+
+<div id="intro">
+  <b id="introTitle"></b>
+  <p><span id="introText"></span><i id="introAr"></i></p>
+</div>
+
+<div id="boot">
+  <div>
+    <h1>西厢记 · 扫画看 AR</h1>
+    <p id="bootMsg">正在加载识别引擎（约 10MB，仅首次）</p>
+    <div class="bar"><i></i></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script src="assets/vendor/opencv.js"></script>
+<script src="assets/js/sheet-tracker.js"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const pad2 = n => String(n).padStart(2, "0");
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+
+const BASE_W = 1000;                  // 平面局部坐标宽度
+const D = window.XJ_DATA;
+const S = {
+  page: 1,
+  planeOn: false,
+  quad: null,                          // 平滑后的四角（屏幕坐标）
+  raw: null, H: null,
+  rx: 0, ry: 0,                        // 拖动产生的 3D 旋转
+  lastHit: 0,
+  tracking: true,
+  facing: ""                           // 'environment' = 后置，'user' = 前置
+};
+
+/* ───────── 页面 / 背景 ───────── */
+const pageData = n => D.pages[n - 1];
+
+// 素材加版本号：换了视频/图，手机不会抱着缓存里的旧版不放
+const vq = () => (D.meta && D.meta.build) ? ("?v=" + D.meta.build) : "";
+
+function setPage(n, animate) {
+  const total = D.pages.length;
+  S.page = clamp(n, 1, total);
+  const p = pageData(S.page);
+  const vid = $("#arVid"), still = $("#arStill"), card = $("#card");
+  const src = p.bg.src + vq();
+  if (p.bg.kind === "video") {
+    card.style.visibility = "";
+    still.classList.remove("on");
+    if (vid.getAttribute("src") !== src) { vid.setAttribute("src", src); vid.load(); }
+    vid.classList.add("on");
+    vid.play().catch(() => {});
+  } else if (p.bg.kind === "image") {
+    card.style.visibility = "";
+    vid.pause(); vid.classList.remove("on");
+    still.style.backgroundImage = 'url("' + src + '")';
+    still.classList.remove("on"); void still.offsetWidth; still.classList.add("on");
+  } else {
+    // 这一面没有影像（第 1 面 莺莺像 = 全剧简介）：画面那块整体不显示，只留简介
+    vid.pause(); vid.classList.remove("on"); still.classList.remove("on");
+    card.style.visibility = "hidden";
+  }
+  $("#now").textContent = "第 " + pad2(p.page) + " 面 · " + p.title;
+  $("#introTitle").textContent = "第 " + pad2(p.page) + " 面 · " + p.title;
+  $("#introText").textContent = p.intro || "";
+  $("#introAr").textContent = p.ar || "";
+  $("#introAr").style.display = p.ar ? "block" : "none";
+  localStorage.setItem("xj_page", String(S.page));
+}
+
+/* ───────── 相机 ───────── */
+/* facingMode 用 ideal 是软约束：浏览器找不到后置就偷偷退回前置。
+   所以这里 exact 硬要求，失败再逐级退，最后按设备名找一个「后置」。
+   想强制前置（笔记本自测）：地址加 ?cam=front */
+const CAM_BASE = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+
+function camTag() {
+  if (S.facing === "environment") return "后置 · ";
+  if (S.facing === "user") return "前置 · ";
+  return "";
+}
+
+async function pickBackByName() {
+  let devs = [];
+  try { devs = await navigator.mediaDevices.enumerateDevices(); } catch (e) { return null; }
+  const back = devs.find(d => d.kind === "videoinput" &&
+    /back|rear|environment|后置|背面|后摄像头/i.test(d.label || ""));
+  if (!back) return null;
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: Object.assign({ deviceId: { exact: back.deviceId } }, CAM_BASE)
+    });
+  } catch (e) { return null; }
+}
+
+async function startCamera() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    throw new Error("这个浏览器没有摄像头接口");
+  }
+  if (!window.isSecureContext) {
+    throw new Error("摄像头要 HTTPS（或 localhost）。请用本机 serve.py --https 起服务，或把页面放到 https 站点上");
+  }
+  const forceFront = (new URLSearchParams(location.search).get("cam") || "").toLowerCase() === "front";
+  const chain = forceFront
+    ? [{ facingMode: { ideal: "user" } }, CAM_BASE]
+    : [{ facingMode: { exact: "environment" } },
+       { facingMode: { ideal: "environment" } },
+       CAM_BASE];
+
+  let stream = null, lastErr = null;
+  for (const v of chain) {
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: Object.assign({}, CAM_BASE, v) }); break; }
+    catch (e) { lastErr = e; }
+  }
+  if (!stream) throw lastErr || new Error("打不开摄像头");
+
+  // 有的安卓机无视 facingMode，直接开前置：按设备名再找一个后置换掉
+  const track = stream.getVideoTracks()[0];
+  S.facing = (track && track.getSettings && track.getSettings().facingMode) || "";
+  if (!forceFront && S.facing !== "environment") {
+    const alt = await pickBackByName();
+    if (alt) {
+      stream.getTracks().forEach(t => t.stop());
+      stream = alt;
+      const tr = stream.getVideoTracks()[0];
+      S.facing = (tr && tr.getSettings && tr.getSettings().facingMode) || "environment";
+    }
+  }
+
+  const cam = $("#cam");
+  cam.srcObject = stream;
+  await cam.play();
+  window.__scan.facing = S.facing || "unknown";
+  $("#status").textContent = camTag() + "正在找画面…";
+  return stream;
+}
+
+/* ───────── 平面贴合 ───────── */
+/* 竖屏时用 contain：整纸是横的，用 cover 会把大半张裁掉，AR 内容跑到屏幕外 */
+const fitMode = () => (innerWidth < innerHeight ? "contain" : "cover");
+
+function coverMap() {
+  const cam = $("#cam");
+  const W = innerWidth, H = innerHeight;
+  const vw = cam.videoWidth || 1280, vh = cam.videoHeight || 720;
+  const scale = fitMode() === "contain" ? Math.min(W / vw, H / vh) : Math.max(W / vw, H / vh);
+  return { k: scale, ox: (W - vw * scale) / 2, oy: (H - vh * scale) / 2, vw, vh, W, H };
+}
+
+function placePlane(hit) {
+  const m = coverMap();
+  const cam = $("#cam");
+  cam.style.objectFit = fitMode();
+  const f = hit.frameW / m.vw;                     // 帧坐标 -> 视频坐标
+  const q = hit.quad.map(([x, y]) => [x / f * m.k + m.ox, y / f * m.k + m.oy]);
+
+  if (!S.quad) S.quad = q.map(p => p.slice());
+  else S.quad = S.quad.map((p, i) => [p[0] + (q[i][0] - p[0]) * 0.4, p[1] + (q[i][1] - p[1]) * 0.4]);
+
+  S.hitKind = hit.kind;
+  const baseH = BASE_W / (hit.aspect || 1.8333);
+  const H = SheetTracker.homography(BASE_W, baseH, S.quad);
+  if (!H) return;
+  S.H = H;
+  const plane = $("#plane");
+  plane.style.width = BASE_W + "px";
+  plane.style.height = baseH + "px";
+  plane.style.transform = "matrix3d(" + [
+    H[0], H[3], 0, H[6],
+    H[1], H[4], 0, H[7],
+    0, 0, 1, 0,
+    H[2], H[5], 0, H[8]
+  ].map(v => Math.abs(v) < 1e-7 ? 0 : +v.toFixed(6)).join(",") + ")";
+  if (!S.planeOn) { plane.classList.add("on"); S.planeOn = true; }
+  $("#intro").classList.add("on");
+  $("#hint").classList.add("off");
+  $("#reticle").classList.add("off");
+}
+
+/* 当前页在纸上的位置：单面目标就是整块，整纸目标是其中一格 */
+function layoutCard() {
+  const p = pageData(S.page);
+  const card = $("#card");
+  if (S.hitKind === "page") {
+    card.style.left = "0"; card.style.top = "0";
+    card.style.width = "100%"; card.style.height = "100%";
+  } else {
+    card.style.left = ((p.col - 1) / D.meta.cols * 100) + "%";
+    card.style.top = ((p.row - 1) / D.meta.rows * 100) + "%";
+    card.style.width = (100 / D.meta.cols) + "%";
+    card.style.height = (100 / D.meta.rows) + "%";
+  }
+  card.style.transform = "perspective(760px) rotateX(" + S.rx.toFixed(1) + "deg) rotateY(" +
+    S.ry.toFixed(1) + "deg)";
+}
+
+/* 点纸上的某一格 -> 切到那一面（只在整纸目标下有意义） */
+function hitTest(sx, sy) {
+  if (!S.H || S.hitKind === "page") return;
+  const [a, b, c, d, e, f, g, h, i] = S.H;
+  const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+  if (!det) return;
+  const px = sx, py = sy;
+  const u = ((e * i - f * h) * px + (c * h - b * i) * py + (b * f - c * e)) / det;
+  const v = ((f * g - d * i) * px + (a * i - c * g) * py + (c * d - a * f)) / det;
+  const baseH = BASE_W / 1.8333;
+  const col = Math.floor(u / BASE_W * D.meta.cols) + 1;
+  const row = Math.floor(v / baseH * D.meta.rows) + 1;
+  if (col < 1 || col > D.meta.cols || row < 1 || row > D.meta.rows) return;
+  const p = D.pages.find(q => q.col === col && q.row === row);
+  if (p && p.page !== S.page) { setPage(p.page); layoutCard(); }
+}
+
+/* ───────── 跟踪循环 ───────── */
+let tracker = null, lastTrack = 0, lostAt = 0;
+window.__scan = { frames: 0, tries: 0, hits: 0, matches: 0, vw: 0, vh: 0, err: "" };
+
+function loop(now) {
+  requestAnimationFrame(loop);
+  const cam = $("#cam");
+  if (!tracker || !tracker.ready || !cam.videoWidth) return;
+  window.__scan.frames++;
+  window.__scan.vw = cam.videoWidth; window.__scan.vh = cam.videoHeight;
+  if (now - lastTrack < 70) return;          // ~14fps 足够，留出渲染时间
+  lastTrack = now;
+  let hit = null;
+  const t0 = performance.now();
+  try {
+    hit = tracker.track(cam);
+  } catch (e) {
+    window.__scan.err = String(e && e.message || e);
+  }
+  window.__scan.ms = Math.round(performance.now() - t0);
+  window.__scan.tries++;
+  window.__scan.matches = tracker.lastInfo ? tracker.lastInfo.matches : 0;
+  window.__scan.info = tracker.lastInfo || null;
+  if (hit) {
+    window.__scan.hits++;
+    lostAt = 0;
+    placePlane(hit);
+    if (hit.kind === "page" && hit.page && hit.page !== S.page) {
+      setPage(hit.page);      // 扫到哪一页，就显示哪一页
+      layoutCard();
+    }
+    $("#status").textContent = camTag() + "已锁定 · " + (hit.kind === "page" ? "第 " + pad2(S.page) + " 面" : "整纸");
+    $("#reticle").classList.add("off");
+  } else if (S.planeOn) {
+    if (!lostAt) lostAt = now;
+    if (now - lostAt > 450) {                 // 丢了就先隐，别乱飘
+      S.planeOn = false;
+      $("#plane").classList.remove("on");
+      $("#intro").classList.remove("on");
+      $("#reticle").classList.remove("off");
+      $("#status").textContent = camTag() + "正在找画面…";
+      $("#hint").classList.remove("off");
+    }
+  }
+}
+
+/* ───────── 交互 ───────── */
+function bindGestures() {
+  const card = $("#card");
+  let drag = null;
+  card.addEventListener("pointerdown", e => {
+    drag = { x: e.clientX, y: e.clientY, rx: S.rx, ry: S.ry, moved: false };
+    try { card.setPointerCapture(e.pointerId); } catch (err) { /* 合成事件没有真实 pointerId */ }
+  });
+  card.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+    S.ry = clamp(drag.ry + dx * 0.45, -55, 55);
+    S.rx = clamp(drag.rx - dy * 0.45, -45, 45);
+    $("#card").style.transform = "perspective(760px) rotateX(" + S.rx.toFixed(1) + "deg) rotateY(" +
+      S.ry.toFixed(1) + "deg)";
+  });
+  card.addEventListener("pointerup", () => { drag = null; });
+  card.addEventListener("pointercancel", () => { drag = null; });
+  card.addEventListener("dblclick", () => { S.rx = S.ry = 0; $("#card").style.transform = ""; });
+
+  // 点纸上别的一格 -> 换页
+  addEventListener("pointerup", e => {
+    if (e.target.closest("#card") || e.target.closest("button")) return;
+    if (e.target.id === "card") return;
+    hitTest(e.clientX, e.clientY);
+  });
+
+  $("#prev").onclick = () => { setPage(S.page - 1); layoutCard(); };
+  $("#next").onclick = () => { setPage(S.page + 1); layoutCard(); };
+  $("#now").onclick = () => { setPage(S.page + 1); layoutCard(); };
+  $("#reset").onclick = () => { S.rx = S.ry = 0; $("#card").style.transform = ""; };
+  $("#close").onclick = () => {
+    if (history.length > 1) history.back(); else location.href = "index.html";
+  };
+}
+
+function toast(msg, ms = 4200) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("on");
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove("on"), ms);
+}
+
+/* ───────── 启动 ───────── */
+async function main() {
+  if (!D) { $("#bootMsg").textContent = "data.js 没加载到"; return; }
+  try {
+    $("#bootMsg").textContent = "正在打开摄像头…";
+    await startCamera();
+  } catch (e) {
+    $("#boot").classList.add("off");
+    toast(e.message, 12000);
+    $("#hint").classList.add("off");
+    return;
+  }
+  const saved = +localStorage.getItem("xj_page");
+  if (saved >= 1 && saved <= D.pages.length) S.page = saved;
+  const qs = new URLSearchParams(location.search);
+  const p0 = +(qs.get("page") || 0);
+  if (p0 >= 1 && p0 <= D.pages.length) S.page = p0;
+
+  $("#bootMsg").textContent = "正在建立识别库（德藏版 21 图，约 4MB + 10MB 引擎）";
+
+  // 识别目标：assets/target/NN.jpg（德藏版原画，由 build_targets.py 生成）
+  // 默认只认 21 张单图；要让「整纸拼版」也能认，加 ?sheet=1
+  const targets = D.pages.map(p => ({
+    url: p.target || ("assets/target/" + pad2(p.page) + ".jpg"),
+    kind: "page",
+    page: p.page,
+    label: "第 " + p.page + " 面 " + p.title
+  }));
+  if (/[?&]sheet=1/.test(location.search)) {
+    targets.unshift(
+      { url: "assets/sheet.jpg", kind: "sheet", page: 0, label: "整纸（正放）" },
+      { url: "assets/sheet.webp", kind: "sheet", page: 0, label: "整纸（原图）" }
+    );
+  }
+
+  tracker = new SheetTracker({ targets: targets });
+  try {
+    await tracker.init();
+  } catch (e) {
+    $("#bootMsg").textContent = "识别库建立失败：" + (e && e.message || e) +
+      "（多半是 assets/target/ 里少图，重跑 python build_targets.py）";
+    return;
+  }
+  setPage(S.page);
+  layoutCard();
+  $("#boot").classList.add("off");
+  window.__scan.targets = tracker.tg.length;
+  window.__scan.initMs = tracker.initMs;
+  window.__tracker = tracker;        // 调试/自检用：可喂 canvas 测识别
+  requestAnimationFrame(loop);
+}
+
+bindGestures();
+main();
+
+// 截图/自动化用：?shot=1 时挂一个慢图片，把 load 事件拖住，让 --screenshot 等到 AR 出来再拍
+if (/[?&]shot=1/.test(location.search)) {
+  document.write('<img src="/__delay?ms=7000" alt="" style="position:fixed;opacity:0;pointer-events:none">');
+}
+</script>
+</body>
+</html>

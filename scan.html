@@ -27,7 +27,9 @@
     box-shadow:0 0 0 2px rgba(201,163,94,.85),0 0 0 6px rgba(12,10,9,.55),
       0 18px 50px -12px rgba(0,0,0,.9),0 0 60px rgba(232,207,153,.18)}
   #card .layer{position:absolute;left:0;top:0;width:100%;height:100%}
-  #card video{object-fit:cover;opacity:0;transition:opacity .4s}
+  /* 必须显式撑满：video 缺省按视频原始像素(如 720x540)显示，在被 3D 放大的卡片里会显小 */
+  #card video{position:absolute;left:0;top:0;width:100%;height:100%;
+    object-fit:cover;opacity:0;transition:opacity .4s}
   #card video.on{opacity:1}
   #card .still{background-size:cover;background-position:center;opacity:0;transition:opacity .4s}
   #card .still.on{opacity:1;animation:kb 30s ease-in-out infinite alternate}
@@ -219,36 +221,32 @@ function setPage(n, animate) {
   const src = p.bg.src + vq();
   if (p.bg.kind === "video") {
     card.style.visibility = "";
-    // 先贴首帧海报（~20KB，半秒就出），视频缓冲够了再淡入替换。
-    // 慢网下视频要等几十秒，没有海报就是一片黑，看起来像"加载不出来"。
+    // 先把首帧海报贴上去（~20KB，半秒就出）。视频没就绪之前，海报一直盖着，
+    // 绝不出现"视频还没来、海报也藏了"的黑块。
     const poster = p.bg.poster ? (p.bg.poster + vq()) : "";
     const sameSrc = vid.getAttribute("src") === src;
-    if (poster && !sameSrc) {
+    if (poster) {
       still.style.backgroundImage = 'url("' + poster + '")';
       still.classList.add("on");
       vid.classList.remove("on");
-    } else {
-      still.classList.remove("on");
-      vid.classList.add("on");
     }
     if (!sameSrc) {
       vid.setAttribute("src", src);
       vid.load();
-      const swap = () => {
-        vid.removeEventListener("canplay", swap);
-        if (vid.getAttribute("src") === src) {
-          still.classList.remove("on");
-          vid.classList.add("on");
-        }
-        // 当前这支能播了，再偷着把左右两面的视频预取回来。
-        // 现场是一面一面翻的，预取过的那面再扫到就是瞬间出画面。
-        setTimeout(() => {
-          prefetchBg(S.page - 1);
-          prefetchBg(S.page + 1);
-        }, 1200);
-      };
-      vid.addEventListener("canplay", swap);
     }
+    // 已经能播（>= HAVE_FUTURE_DATA）就直接换上去；否则等 canplay
+    const swap = () => {
+      vid.removeEventListener("canplay", swap);
+      if (vid.getAttribute("src") !== src) return;
+      still.classList.remove("on");
+      vid.classList.add("on");
+      setTimeout(() => {
+        prefetchBg(S.page - 1);
+        prefetchBg(S.page + 1);
+      }, 1200);
+    };
+    if (vid.readyState >= 3 && sameSrc) swap();
+    else { vid.removeEventListener("canplay", swap); vid.addEventListener("canplay", swap); }
     vid.play().catch(() => {});
   } else if (p.bg.kind === "image") {
     card.style.visibility = "";
@@ -564,6 +562,18 @@ async function main() {
   window.__tracker = tracker;        // 调试/自检用：可喂 canvas 测识别
   requestAnimationFrame(loop);
 }
+
+/* ── 视频兜底：百度/微信等内置浏览器（WebView）解码能力参差，
+   播不了就退回这一面的首帧海报，别让观众盯着一块黑 ── */
+function fallbackToPoster(msg) {
+  const p = pageData(S.page);
+  const still = $("#arStill"), vid = $("#arVid");
+  if (p && p.bg.poster) still.style.backgroundImage = 'url("' + p.bg.poster + vq() + '")';
+  still.classList.add("on");
+  vid.classList.remove("on");
+  if (msg) toast(msg, 5000);
+}
+$("#arVid").addEventListener("error", () => fallbackToPoster("这台浏览器播不了视频，已显示首帧"));
 
 bindGestures();
 main();

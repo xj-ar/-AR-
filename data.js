@@ -8,7 +8,7 @@ window.XJ_DATA = {
   "sheet": "assets/sheet.jpg",
   "sheetWebp": "assets/sheet.webp",
   "lan": "http://192.168.0.156:8791/",
-  "build": "202612062237",
+  "build": "202612142038",
   "bgSource": "C:\\Users\\DELL\\Desktop\\西厢记\\视频片段",
   "paintingSource": "E:\\视频\\西厢记\\20260514德藏版西厢21图-调色"
  },
@@ -68,7 +68,7 @@ window.XJ_DATA = {
     "kind": "video",
     "src": "assets/bg/03.mp4",
     "file": "2遇艳.mp4",
-    "dur": 8.37,
+    "dur": 8.38,
     "poster": "assets/poster/03.jpg",
     "label": "庭院太湖石"
    }
@@ -88,7 +88,7 @@ window.XJ_DATA = {
     "kind": "video",
     "src": "assets/bg/04.mp4",
     "file": "3庚句.mp4",
-    "dur": 4.07,
+    "dur": 4.09,
     "poster": "assets/poster/04.jpg",
     "label": "庭院池岸"
    }
@@ -108,7 +108,7 @@ window.XJ_DATA = {
     "kind": "video",
     "src": "assets/bg/05.mp4",
     "file": "4附斋.mp4",
-    "dur": 4.8,
+    "dur": 4.81,
     "poster": "assets/poster/05.jpg",
     "label": "佛殿香火"
    }
@@ -168,7 +168,7 @@ window.XJ_DATA = {
     "kind": "video",
     "src": "assets/bg/08.mp4",
     "file": "7负盟.mp4",
-    "dur": 6.23,
+    "dur": 6.25,
     "poster": "assets/poster/08.jpg",
     "label": "庭院设席"
    }
@@ -188,7 +188,7 @@ window.XJ_DATA = {
     "kind": "video",
     "src": "assets/bg/09.mp4",
     "file": "8听琴.mp4",
-    "dur": 7.47,
+    "dur": 7.48,
     "poster": "assets/poster/09.jpg",
     "label": "月夜洞门"
    }
@@ -228,7 +228,7 @@ window.XJ_DATA = {
     "kind": "video",
     "src": "assets/bg/11.mp4",
     "file": "10省简.mp4",
-    "dur": 3.6,
+    "dur": 3.62,
     "poster": "assets/poster/11.jpg",
     "label": "廊下屏门"
    }
@@ -268,7 +268,7 @@ window.XJ_DATA = {
     "kind": "video",
     "src": "assets/bg/13.mp4",
     "file": "12订约.mp4",
-    "dur": 7.47,
+    "dur": 7.48,
     "poster": "assets/poster/13.jpg",
     "label": "帐幔绣榻"
    }
@@ -288,7 +288,7 @@ window.XJ_DATA = {
     "kind": "video",
     "src": "assets/bg/14.mp4",
     "file": "13就欢.mp4",
-    "dur": 3.87,
+    "dur": 3.88,
     "poster": "assets/poster/14.jpg",
     "label": "帐幔绣榻"
    }
@@ -308,7 +308,7 @@ window.XJ_DATA = {
     "kind": "video",
     "src": "assets/bg/15.mp4",
     "file": "14拷红.mp4",
-    "dur": 3.83,
+    "dur": 3.85,
     "poster": "assets/poster/15.jpg",
     "label": "厅堂挂像"
    }
@@ -328,7 +328,7 @@ window.XJ_DATA = {
     "kind": "video",
     "src": "assets/bg/16.mp4",
     "file": "15伤别.mp4",
-    "dur": 4.53,
+    "dur": 4.55,
     "poster": "assets/poster/16.jpg",
     "label": "长亭山道"
    }
@@ -348,7 +348,7 @@ window.XJ_DATA = {
     "kind": "video",
     "src": "assets/bg/17.mp4",
     "file": "16入梦.mp4",
-    "dur": 3.8,
+    "dur": 3.81,
     "poster": "assets/poster/17.jpg",
     "label": "江天梦影"
    }
@@ -368,7 +368,7 @@ window.XJ_DATA = {
     "kind": "video",
     "src": "assets/bg/18.mp4",
     "file": "17报第.mp4",
-    "dur": 4.1,
+    "dur": 4.11,
     "poster": "assets/poster/18.jpg",
     "label": "院落层阶"
    }
@@ -388,7 +388,7 @@ window.XJ_DATA = {
     "kind": "video",
     "src": "assets/bg/19.mp4",
     "file": "18酬笺.mp4",
-    "dur": 3.83,
+    "dur": 3.85,
     "poster": "assets/poster/19.jpg",
     "label": "窗前书案"
    }
@@ -408,7 +408,7 @@ window.XJ_DATA = {
     "kind": "video",
     "src": "assets/bg/20.mp4",
     "file": "19拒婚.mp4",
-    "dur": 3.6,
+    "dur": 3.62,
     "poster": "assets/poster/20.jpg",
     "label": "彩画高台"
    }
@@ -428,7 +428,7 @@ window.XJ_DATA = {
     "kind": "video",
     "src": "assets/bg/21.mp4",
     "file": "20完婚赴任.mp4",
-    "dur": 4.33,
+    "dur": 4.34,
     "poster": "assets/poster/21.jpg",
     "label": "江上舟船"
    }

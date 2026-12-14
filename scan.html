@@ -91,12 +91,18 @@
     opacity:0;transform:translateY(10px);pointer-events:none;
     transition:opacity .45s ease,transform .45s ease}
   #intro.on{opacity:1;transform:none}
-  #intro b{display:block;margin-bottom:7px;font:400 15px/1.5 var(--kai);
+  /* 标题和「朗读」按钮并排：按钮紧挨在标题右边 */
+  #intro .intro-head{display:flex;align-items:center;gap:10px;margin-bottom:7px}
+  #intro b{display:block;font:400 15px/1.5 var(--kai);
     letter-spacing:.2em;color:var(--gold2);text-shadow:0 1px 8px rgba(0,0,0,.9)}
   #intro p{margin:0;padding:9px 13px;font-size:12.5px;line-height:1.9;letter-spacing:.05em;
     color:#cbbfa9;background:rgba(10,9,8,.74);border-left:2px solid rgba(201,163,94,.6);
     -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
   #intro p i{display:block;margin-top:6px;font-style:normal;font-size:11.5px;color:#9c8f78}
+  #intro button{margin:0;padding:4px 12px;border-radius:14px;cursor:pointer;flex:none;
+    font-size:11.5px;letter-spacing:.08em;color:#e6d9c2;
+    background:rgba(46,38,26,.9);border:1px solid rgba(201,163,94,.45);pointer-events:auto}
+  #intro button:active{transform:scale(.97)}
 </style>
 </head>
 <body>
@@ -121,6 +127,7 @@
 <div class="hud top">
   <div class="pill"><span class="dot"></span><span id="status">正在找画面…</span></div>
   <div style="display:flex;gap:8px">
+    <button class="btn wide" id="snd" type="button" aria-label="声音开关">声音 关</button>
     <button class="btn wide" id="reset" type="button">正视角</button>
     <button class="btn" id="close" type="button" aria-label="关闭">✕</button>
   </div>
@@ -133,7 +140,10 @@
 </div>
 
 <div id="intro">
-  <b id="introTitle"></b>
+  <div class="intro-head">
+    <b id="introTitle"></b>
+    <button id="speak" type="button">朗读简介</button>
+  </div>
   <p><span id="introText"></span><i id="introAr"></i></p>
 </div>
 
@@ -263,6 +273,12 @@ function setPage(n, animate) {
   $("#introText").textContent = p.intro || "";
   $("#introAr").textContent = p.ar || "";
   $("#introAr").style.display = p.ar ? "block" : "none";
+  // 换页时把正在朗读的停掉，按钮文字复原
+  try {
+    if (window.speechSynthesis && speechSynthesis.speaking) speechSynthesis.cancel();
+    const sb = $("#speak");
+    if (sb && sb.style.display !== "none") sb.textContent = "朗读简介";
+  } catch (e) {}
   localStorage.setItem("xj_page", String(S.page));
 }
 
@@ -491,6 +507,41 @@ function bindGestures() {
   $("#close").onclick = () => {
     if (history.length > 1) history.back(); else location.href = "fold.html";
   };
+
+  // 声音开关：手机浏览器默认禁止自动出声，所以视频默认静音播放，点了才开
+  const snd = $("#snd"), vid = $("#arVid");
+  const setSnd = (on) => {
+    vid.muted = !on;
+    snd.textContent = on ? "声音 开" : "声音 关";
+    snd.setAttribute("aria-pressed", on ? "true" : "false");
+    try { localStorage.setItem("xj_snd", on ? "1" : "0"); } catch (e) {}
+    if (on) vid.play().catch(() => {});
+  };
+  let wantSound = false;
+  try { wantSound = localStorage.getItem("xj_snd") === "1"; } catch (e) {}
+  setSnd(wantSound);
+  snd.onclick = (e) => { e.stopPropagation(); setSnd(vid.muted); };
+
+  // 朗读简介（Web Speech API）
+  const spk = $("#speak");
+  if (!("speechSynthesis" in window)) {
+    spk.style.display = "none";
+  } else {
+    spk.onclick = (e) => {
+      e.stopPropagation();
+      if (speechSynthesis.speaking) { speechSynthesis.cancel(); spk.textContent = "朗读简介"; return; }
+      const p = pageData(S.page);
+      const text = p.title + "。" + (p.intro || "");
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "zh-CN";
+      u.rate = 0.95;
+      u.onend = () => { spk.textContent = "朗读简介"; };
+      u.onerror = () => { spk.textContent = "朗读简介"; };
+      speechSynthesis.cancel();
+      speechSynthesis.speak(u);
+      spk.textContent = "停止朗读";
+    };
+  }
 }
 
 function toast(msg, ms = 4200) {
@@ -574,6 +625,21 @@ function fallbackToPoster(msg) {
   if (msg) toast(msg, 5000);
 }
 $("#arVid").addEventListener("error", () => fallbackToPoster("这台浏览器播不了视频，已显示首帧"));
+
+// 自动循环播放：loop 属性在部分内置浏览器（微信/百度 WebView）里不生效，
+// 所以再挂一层 ended 兜底；标签切回来时也恢复播放。
+const arVid = $("#arVid");
+arVid.addEventListener("ended", () => {
+  try { arVid.currentTime = 0; } catch (e) {}
+  arVid.play().catch(() => {});
+});
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && arVid.classList.contains("on")) arVid.play().catch(() => {});
+});
+setInterval(() => {
+  if (document.hidden) return;
+  if (arVid.classList.contains("on") && arVid.paused && !arVid.ended) arVid.play().catch(() => {});
+}, 3000);
 
 bindGestures();
 main();

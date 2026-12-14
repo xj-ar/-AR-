@@ -662,9 +662,9 @@ arVid.addEventListener("ended", () => {
   arVid.play().catch(() => {});
 });
 // 快播完时先跳回开头：百度/微信的 WebView 会在 ended 时弹出它自己的「重播」浮层，
-// 压根不等 ended 就不会弹。
+// 压根不等 ended 就不会弹。提前 0.25s 就跳（巡检 250ms 一次，窗口必须比它宽）。
 arVid.addEventListener("timeupdate", () => {
-  if (arVid.duration && arVid.currentTime >= arVid.duration - 0.12) {
+  if (arVid.duration && arVid.currentTime >= arVid.duration - 0.25) {
     try { arVid.currentTime = 0; } catch (e) {}
     arVid.play().catch(() => {});
   }
@@ -676,8 +676,8 @@ setInterval(() => {
   if (document.hidden) return;
   if (!arVid.classList.contains("on")) return;
   const d = arVid.duration;
-  // 播到末尾 / 已结束 → 立刻拉回开头重播；被暂停也补一下 play
-  if (arVid.ended || (isFinite(d) && d > 0 && arVid.currentTime >= d - 0.08)) {
+  // 播到末尾前 0.25s 就拉回开头（窗口必须比巡检间隔宽，否则会漏，直接走到 ended 弹浮层）
+  if (arVid.ended || (isFinite(d) && d > 0 && arVid.currentTime >= d - 0.25)) {
     try { arVid.currentTime = 0; } catch (e) {}
     arVid.play().catch(() => {});
   } else if (arVid.paused) {

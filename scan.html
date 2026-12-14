@@ -185,6 +185,10 @@ const pageData = n => D.pages[n - 1];
 // 素材加版本号：换了视频/图，手机不会抱着缓存里的旧版不放
 const vq = () => (D.meta && D.meta.build) ? ("?v=" + D.meta.build) : "";
 
+// 朗读音频播放器（全局一份：换页时能停掉上一面的朗读）
+const voiceAudio = new Audio();
+voiceAudio.preload = "none";
+
 // 后台预取视频，存进浏览器缓存。
 // 观众举着手机瞄准画的那几秒，正好用来下视频 —— 认出画面时直接从缓存播，不再等下载。
 const warmed = new Set();
@@ -276,8 +280,9 @@ function setPage(n, animate) {
   // 换页时把正在朗读的停掉，按钮文字复原
   try {
     if (window.speechSynthesis && speechSynthesis.speaking) speechSynthesis.cancel();
+    if (!voiceAudio.paused) { voiceAudio.pause(); voiceAudio.currentTime = 0; }
     const sb = $("#speak");
-    if (sb && sb.style.display !== "none") sb.textContent = "朗读简介";
+    if (sb) sb.textContent = "朗读简介";
   } catch (e) {}
   localStorage.setItem("xj_page", String(S.page));
 }
@@ -508,40 +513,62 @@ function bindGestures() {
     if (history.length > 1) history.back(); else location.href = "fold.html";
   };
 
-  // 声音开关：手机浏览器默认禁止自动出声，所以视频默认静音播放，点了才开
+  // 声音开关：素材视频的音轨本身是静音的（源素材就是空音轨），
+  // 所以"声音"由两部分组成：视频解码出的画面 + 这段合成的环境音。
   const snd = $("#snd"), vid = $("#arVid");
+  const bgm = new Audio("assets/audio/ambient.mp3");
+  bgm.loop = true;
+  bgm.volume = 0.45;
+  bgm.preload = "none";
   const setSnd = (on) => {
     vid.muted = !on;
     snd.textContent = on ? "声音 开" : "声音 关";
     snd.setAttribute("aria-pressed", on ? "true" : "false");
     try { localStorage.setItem("xj_snd", on ? "1" : "0"); } catch (e) {}
-    if (on) vid.play().catch(() => {});
+    if (on) {
+      bgm.play().catch(() => {});
+      vid.play().catch(() => {});
+    } else {
+      bgm.pause();
+    }
   };
   let wantSound = false;
   try { wantSound = localStorage.getItem("xj_snd") === "1"; } catch (e) {}
   setSnd(wantSound);
   snd.onclick = (e) => { e.stopPropagation(); setSnd(vid.muted); };
 
-  // 朗读简介（Web Speech API）
+  // 朗读简介：优先用事先生成的 mp3（任何浏览器都能播），
+  // 没有 mp3 时退回 Web Speech API
   const spk = $("#speak");
-  if (!("speechSynthesis" in window)) {
-    spk.style.display = "none";
-  } else {
-    spk.onclick = (e) => {
-      e.stopPropagation();
-      if (speechSynthesis.speaking) { speechSynthesis.cancel(); spk.textContent = "朗读简介"; return; }
-      const p = pageData(S.page);
-      const text = p.title + "。" + (p.intro || "");
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = "zh-CN";
-      u.rate = 0.95;
-      u.onend = () => { spk.textContent = "朗读简介"; };
-      u.onerror = () => { spk.textContent = "朗读简介"; };
-      speechSynthesis.cancel();
-      speechSynthesis.speak(u);
-      spk.textContent = "停止朗读";
-    };
-  }
+  const voice = voiceAudio;
+  voice.preload = "none";
+  const setSpeakLabel = (t) => { spk.textContent = t; };
+  voice.onended = () => setSpeakLabel("朗读简介");
+  voice.onerror = () => setSpeakLabel("朗读简介");
+  spk.onclick = (e) => {
+    e.stopPropagation();
+    if (!voice.paused) { voice.pause(); voice.currentTime = 0; setSpeakLabel("朗读简介"); return; }
+    if (window.speechSynthesis && speechSynthesis.speaking) { speechSynthesis.cancel(); setSpeakLabel("朗读简介"); return; }
+    const p = pageData(S.page);
+    const url = "assets/voice/" + pad2(p.page) + ".mp3" + vq();
+    if (voice.getAttribute("src") !== url) { voice.setAttribute("src", url); voice.load(); }
+    const pr = voice.play();
+    if (pr && pr.catch) {
+      pr.catch(() => {
+        // mp3 播不了：退回浏览器自带语音
+        setSpeakLabel("朗读简介");
+        if (!("speechSynthesis" in window)) { toast("这个浏览器不支持朗读", 4000); return; }
+        const u = new SpeechSynthesisUtterance(p.title + "。" + (p.intro || ""));
+        u.lang = "zh-CN"; u.rate = 0.95;
+        u.onend = u.onerror = () => setSpeakLabel("朗读简介");
+        speechSynthesis.cancel();
+        speechSynthesis.speak(u);
+      });
+      setSpeakLabel("停止朗读");
+    } else {
+      setSpeakLabel("停止朗读");
+    }
+  };
 }
 
 function toast(msg, ms = 4200) {
@@ -632,6 +659,14 @@ const arVid = $("#arVid");
 arVid.addEventListener("ended", () => {
   try { arVid.currentTime = 0; } catch (e) {}
   arVid.play().catch(() => {});
+});
+// 快播完时先跳回开头：百度/微信的 WebView 会在 ended 时弹出它自己的「重播」浮层，
+// 压根不等 ended 就不会弹。
+arVid.addEventListener("timeupdate", () => {
+  if (arVid.duration && arVid.currentTime >= arVid.duration - 0.12) {
+    try { arVid.currentTime = 0; } catch (e) {}
+    arVid.play().catch(() => {});
+  }
 });
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && arVid.classList.contains("on")) arVid.play().catch(() => {});

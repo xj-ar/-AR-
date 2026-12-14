@@ -674,8 +674,16 @@ document.addEventListener("visibilitychange", () => {
 });
 setInterval(() => {
   if (document.hidden) return;
-  if (arVid.classList.contains("on") && arVid.paused && !arVid.ended) arVid.play().catch(() => {});
-}, 3000);
+  if (!arVid.classList.contains("on")) return;
+  const d = arVid.duration;
+  // 播到末尾 / 已结束 → 立刻拉回开头重播；被暂停也补一下 play
+  if (arVid.ended || (isFinite(d) && d > 0 && arVid.currentTime >= d - 0.08)) {
+    try { arVid.currentTime = 0; } catch (e) {}
+    arVid.play().catch(() => {});
+  } else if (arVid.paused) {
+    arVid.play().catch(() => {});
+  }
+}, 250);
 
 bindGestures();
 main();

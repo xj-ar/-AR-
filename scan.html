@@ -516,21 +516,12 @@ function bindGestures() {
   // 声音开关：素材视频的音轨本身是静音的（源素材就是空音轨），
   // 所以"声音"由两部分组成：视频解码出的画面 + 这段合成的环境音。
   const snd = $("#snd"), vid = $("#arVid");
-  const bgm = new Audio("assets/audio/ambient.mp3");
-  bgm.loop = true;
-  bgm.volume = 0.45;
-  bgm.preload = "none";
   const setSnd = (on) => {
     vid.muted = !on;
     snd.textContent = on ? "声音 开" : "声音 关";
     snd.setAttribute("aria-pressed", on ? "true" : "false");
     try { localStorage.setItem("xj_snd", on ? "1" : "0"); } catch (e) {}
-    if (on) {
-      bgm.play().catch(() => {});
-      vid.play().catch(() => {});
-    } else {
-      bgm.pause();
-    }
+    if (on) vid.play().catch(() => {});
   };
   let wantSound = false;
   try { wantSound = localStorage.getItem("xj_snd") === "1"; } catch (e) {}
